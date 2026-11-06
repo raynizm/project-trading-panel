@@ -1,0 +1,24 @@
+{
+  "name": "project-aurora",
+  "version": "1.0.0",
+  "description": "a stock analyzer for avanza",
+  "license": "UNLICENSED",
+  "author": "Tyson La",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "scan": "bun src/scan.ts",
+    "start": "bun --hot src/server.ts",
+    "test": "bun test",
+    "lint": "biome check",
+    "fix": "biome check --write"
+  },
+  "private": true,
+  "devDependencies": {
+    "@biomejs/biome": "2.6.4",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
