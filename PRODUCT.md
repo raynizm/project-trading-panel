@@ -19,7 +19,7 @@ Scoring with visible reasons, paper trading, and a growing local history of Avan
 Run locally with Bun (`bun --hot src/server.ts`), SQLite in `data/aurora.db`, UI text in Swedish, prices in SEK. Data comes from undocumented Avanza endpoints.
 
 ## Capabilities and Constraints
-Bun-only stack, no frameworks: server-rendered `index.html` with a plain TypeScript client (`src/page.ts`). Charts are hand-written SVG. Labels, signals and copy are Swedish; code and data keys are English.
+Bun stack: `index.html` served by `Bun.serve()` mounts a React client (`src/frontend.tsx`, `src/app/`) styled with Tailwind v4 and shadcn/ui (preset `bddCuHaa`, Base UI primitives, components in `src/components/ui`). Charts are hand-written SVG. Labels, signals and copy are Swedish; code and data keys are English.
 
 ## Brand Commitments
 The user asked (2026-11-04) for a redesign that looks modern, "something Google or Apple would have designed". This supersedes the earlier Starry Night reference. UI language is Swedish.
