@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Candle, StockInfo } from "../avanza";
 import { macd, rsi } from "../indicators";
+import { articleKey, type Sentiment } from "../sentiment";
 import type { Row } from "../server";
-import { getChart, getInfo, useLoad } from "./api";
+import { api, getChart, getInfo, useLoad } from "./api";
 import { nf, pct, TEXT, type Tone, tone } from "./format";
 import { PriceChart } from "./PriceChart";
 import { Panel, Pill } from "./parts";
@@ -22,7 +23,7 @@ export function Detail({ row }: { row: Row }) {
       <PriceChart row={row} info={info.data} daily={daily} />
       {daily.data && <SignalCards d={daily.data} />}
       <KeyFigures row={row} />
-      {info.data && <InfoPanels i={info.data} />}
+      {info.data && <InfoPanels id={row.id} i={info.data} />}
     </div>
   );
 }
@@ -124,7 +125,9 @@ function Sig({ title, tone: t, status, value, sub }: { title: string; tone: Tone
 }
 
 // Sectors, top 10 owners, YTD reports and news. Links are https-only (checked server-side); React escapes the text.
-function InfoPanels({ i }: { i: StockInfo }) {
+function InfoPanels({ id, i }: { id: string; i: StockInfo }) {
+  // Mounted after /api/info, so the server has the raw news to label
+  const mood = useLoad(id, () => api<{ sentiments: Record<string, Sentiment>; error?: string }>(`/api/sentiment/${encodeURIComponent(id)}`));
   const link = (u: string | null, t: ReactNode) =>
     u ? (
       <a href={u} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
@@ -171,13 +174,17 @@ function InfoPanels({ i }: { i: StockInfo }) {
           empty("Inga rapporter hittills i år")
         )}
       </Panel>
-      <Panel title="Senaste nyheter">
+      <Panel
+        title="Senaste nyheter"
+        note={mood.loading ? "Bedömer tonläge…" : mood.data?.error ? "Tonläge saknas (laya svarar inte)" : i.news.length ? "Tonläge bedömt av laya" : undefined}
+      >
         {i.news.length ? (
           <ul>
             {i.news.map((n) => (
               <li key={`${n.t}${n.headline}`} className={cn(row, "flex-col gap-0.5")}>
                 {link(n.url, n.headline) ?? n.headline}
-                <small className="text-xs text-muted-foreground">
+                <small className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <MoodPill s={mood.data?.sentiments[articleKey(n.t, n.headline)]} />
                   {new Date(n.t).toLocaleDateString("sv-SE")} · {n.source}
                 </small>
               </li>
@@ -189,4 +196,12 @@ function InfoPanels({ i }: { i: StockInfo }) {
       </Panel>
     </div>
   );
+}
+
+const MOOD: Record<Sentiment, [Tone, string]> = { positive: ["buy", "Positiv"], negative: ["sell", "Negativ"], neutral: ["flat", "Neutral"] };
+
+function MoodPill({ s }: { s?: Sentiment }) {
+  if (!s) return null;
+  const [t, label] = MOOD[s];
+  return <Pill tone={t}>{label}</Pill>;
 }

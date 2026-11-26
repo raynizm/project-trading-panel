@@ -54,7 +54,18 @@ export function openDb(path: string): Database {
     stock_id TEXT NOT NULL, kind TEXT NOT NULL, fetched_at TEXT NOT NULL, body TEXT NOT NULL,
     PRIMARY KEY (stock_id, kind, fetched_at)
   )`);
+  db.run(`CREATE TABLE IF NOT EXISTS news_sentiment (
+    stock_id TEXT NOT NULL, key TEXT NOT NULL, sentiment TEXT NOT NULL, classified_at TEXT NOT NULL,
+    PRIMARY KEY (stock_id, key)
+  )`);
   return db;
+}
+
+export function latestRaw(db: Database, stockId: string, kind: string): unknown {
+  const r = db.query("SELECT body FROM avanza_raw WHERE stock_id = ? AND kind = ? ORDER BY fetched_at DESC LIMIT 1").get(stockId, kind) as {
+    body: string;
+  } | null;
+  return r ? JSON.parse(r.body) : null;
 }
 
 export function saveRaw(db: Database, stockId: string, raw: Record<string, unknown>, at = new Date().toISOString()): void {

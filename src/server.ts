@@ -2,9 +2,10 @@ import type { Database } from "bun:sqlite";
 import index from "../index.html";
 import { buy, login, logout, portfolio, register, userFor } from "./account";
 import { fetchChart, fetchInfo, RANGES, type Range } from "./avanza";
-import { loadStocks, openDb, saveCandles, saveRaw } from "./db";
+import { latestRaw, loadStocks, openDb, saveCandles, saveRaw } from "./db";
 import { runScan } from "./scan";
 import { type ScoreResult, type StockFigures, score } from "./score";
+import { articlesFrom, classify, loadSentiments, saveSentiments } from "./sentiment";
 
 export type Row = StockFigures & ScoreResult;
 
@@ -56,6 +57,20 @@ if (import.meta.main) {
           return Response.json(info);
         } catch (e) {
           return fail(e, 502);
+        }
+      },
+      // Labels for the news /api/info last fetched; only uncached articles go to laya. Laya being down is not an error for the page.
+      "/api/sentiment/:id": async (req) => {
+        const id = req.params.id;
+        const company = loadStocks(db).find((s) => s.figures.id === id)?.figures.name ?? "";
+        const cached = loadSentiments(db, id);
+        const todo = articlesFrom(latestRaw(db, id, "news"), company).filter((a) => !(a.key in cached));
+        try {
+          const fresh = await classify(todo);
+          saveSentiments(db, id, fresh);
+          return Response.json({ sentiments: { ...cached, ...Object.fromEntries(fresh) } });
+        } catch (e) {
+          return Response.json({ sentiments: cached, error: `Sentiment saknas: ${(e as Error).message}` });
         }
       },
       "/api/me": (req) => {
